@@ -14,6 +14,9 @@ const Teachers = () => {
     const [formData, setFormData] = useState({
         name: '', email: '', department_id: '', qualification: ''
     });
+    const [errors, setErrors] = useState({
+        name: '', email: '', department_id: '', qualification: ''
+    });
 
     useEffect(() => {
         fetchData();
@@ -34,8 +37,62 @@ const Teachers = () => {
         }
     };
 
+    const validateForm = () => {
+        const newErrors = {
+            name: '',
+            email: '',
+            department_id: '',
+            qualification: ''
+        };
+
+        // Validate Name (only for new teachers)
+        if (!editItem) {
+            if (!formData.name.trim()) {
+                newErrors.name = 'Name is required';
+            } else if (formData.name.trim().length < 2) {
+                newErrors.name = 'Name must be at least 2 characters';
+            } else if (formData.name.trim().length > 100) {
+                newErrors.name = 'Name must be less than 100 characters';
+            } else if (!/^[a-zA-Z\s.'-]+$/.test(formData.name.trim())) {
+                newErrors.name = 'Name can only contain letters, spaces, and basic punctuation';
+            }
+        }
+
+        // Validate Email (only for new teachers)
+        if (!editItem) {
+            if (!formData.email.trim()) {
+                newErrors.email = 'Email is required';
+            } else {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(formData.email.trim())) {
+                    newErrors.email = 'Please enter a valid email address';
+                } else if (formData.email.trim().length > 255) {
+                    newErrors.email = 'Email must be less than 255 characters';
+                }
+            }
+        }
+
+        // Validate Department
+        if (!formData.department_id) {
+            newErrors.department_id = 'Please select a department';
+        }
+
+        // Validate Qualification (optional but if provided, validate)
+        if (formData.qualification.trim() && formData.qualification.trim().length > 200) {
+            newErrors.qualification = 'Qualification must be less than 200 characters';
+        }
+
+        setErrors(newErrors);
+        return !Object.values(newErrors).some(error => error !== '');
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        
+        if (!validateForm()) {
+            return;
+        }
+
         try {
             if (editItem) {
                 await teacherAPI.update(editItem.id, {
@@ -68,14 +125,16 @@ const Teachers = () => {
             name: item.name,
             email: item.email,
             department_id: item.department_id,
-            qualification: item.qualification
+            qualification: item.qualification || ''
         } : { name: '', email: '', department_id: '', qualification: '' });
+        setErrors({ name: '', email: '', department_id: '', qualification: '' });
         setShowModal(true);
     };
 
     const closeModal = () => {
         setShowModal(false);
         setEditItem(null);
+        setErrors({ name: '', email: '', department_id: '', qualification: '' });
     };
 
     const filteredTeachers = teachers.filter(t => {
@@ -226,50 +285,101 @@ const Teachers = () => {
                                 {!editItem && (
                                     <>
                                         <div>
-                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Name</label>
+                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Name <span className="text-red-400">*</span></label>
                                             <input
                                                 type="text"
                                                 value={formData.name}
-                                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                required
-                                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, name: e.target.value });
+                                                    if (errors.name) {
+                                                        setErrors({ ...errors, name: '' });
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                                    errors.name 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                                }`}
+                                                placeholder="Enter full name"
                                             />
+                                            {errors.name && (
+                                                <p className="mt-1 text-sm text-red-400">{errors.name}</p>
+                                            )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Email</label>
+                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Email <span className="text-red-400">*</span></label>
                                             <input
                                                 type="email"
                                                 value={formData.email}
-                                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                required
-                                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, email: e.target.value });
+                                                    if (errors.email) {
+                                                        setErrors({ ...errors, email: '' });
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                                    errors.email 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                                }`}
+                                                placeholder="Enter email address"
                                             />
+                                            {errors.email && (
+                                                <p className="mt-1 text-sm text-red-400">{errors.email}</p>
+                                            )}
                                         </div>
                                     </>
                                 )}
                                 <div>
-                                    <label className="block text-sm font-medium text-indigo-200 mb-2">Department</label>
+                                    <label className="block text-sm font-medium text-indigo-200 mb-2">Department <span className="text-red-400">*</span></label>
                                     <select
                                         value={formData.department_id}
-                                        onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
-                                        required
-                                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, department_id: e.target.value });
+                                            if (errors.department_id) {
+                                                setErrors({ ...errors, department_id: '' });
+                                            }
+                                        }}
+                                        className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                            errors.department_id 
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                        }`}
                                     >
                                         <option value="">Select Department</option>
                                         {departments.map(d => (
                                             <option key={d.id} value={d.id}>{d.name}</option>
                                         ))}
                                     </select>
+                                    {errors.department_id && (
+                                        <p className="mt-1 text-sm text-red-400">{errors.department_id}</p>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-indigo-200 mb-2">Qualification</label>
                                     <input
                                         type="text"
                                         value={formData.qualification}
-                                        onChange={(e) => setFormData({ ...formData, qualification: e.target.value })}
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, qualification: e.target.value });
+                                            if (errors.qualification) {
+                                                setErrors({ ...errors, qualification: '' });
+                                            }
+                                        }}
                                         placeholder="e.g., PhD, M.Tech"
-                                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                        maxLength={200}
+                                        className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                            errors.qualification 
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                        }`}
                                     />
+                                    {errors.qualification && (
+                                        <p className="mt-1 text-sm text-red-400">{errors.qualification}</p>
+                                    )}
+                                    {formData.qualification && !errors.qualification && (
+                                        <p className="mt-1 text-xs text-indigo-400">{formData.qualification.length}/200 characters</p>
+                                    )}
                                 </div>
 
                                 <div className="flex gap-3 pt-4">

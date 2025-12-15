@@ -37,6 +37,15 @@ const Profile = () => {
     const [profilePicture, setProfilePicture] = useState(null);
     const [preview, setPreview] = useState(null);
     
+    // Validation errors
+    const [errors, setErrors] = useState({
+        name: '',
+        email: '',
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+    });
+    
     // Password visibility states
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
@@ -89,11 +98,33 @@ const Profile = () => {
         setShowCurrentPassword(false);
         setShowNewPassword(false);
         setShowConfirmPassword(false);
+        setErrors({ name: '', email: '', currentPassword: '', newPassword: '', confirmPassword: '' });
+    };
+
+    const validateName = () => {
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+            setErrors({ ...errors, name: 'Name is required' });
+            return false;
+        }
+        if (trimmedName.length < 2) {
+            setErrors({ ...errors, name: 'Name must be at least 2 characters' });
+            return false;
+        }
+        if (trimmedName.length > 100) {
+            setErrors({ ...errors, name: 'Name must be less than 100 characters' });
+            return false;
+        }
+        if (!/^[a-zA-Z\s.'-]+$/.test(trimmedName)) {
+            setErrors({ ...errors, name: 'Name can only contain letters, spaces, and basic punctuation' });
+            return false;
+        }
+        setErrors({ ...errors, name: '' });
+        return true;
     };
 
     const handleSaveName = async () => {
-        if (!name.trim()) {
-            showToast('Name cannot be empty', 'error');
+        if (!validateName()) {
             return;
         }
         try {
@@ -101,20 +132,34 @@ const Profile = () => {
             setProfile(res.data.user);
             updateUser(res.data.user);
             setEditing(null);
+            setErrors({ ...errors, name: '' });
             showToast('Name updated successfully', 'success');
         } catch (err) {
             showToast(err.response?.data?.error || 'Failed to update name', 'error');
         }
     };
 
-    const handleSaveEmail = async () => {
-        if (!email.trim()) {
-            showToast('Email cannot be empty', 'error');
-            return;
+    const validateEmail = () => {
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail) {
+            setErrors({ ...errors, email: 'Email is required' });
+            return false;
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email.trim())) {
-            showToast('Please enter a valid email address', 'error');
+        if (!emailRegex.test(trimmedEmail)) {
+            setErrors({ ...errors, email: 'Please enter a valid email address' });
+            return false;
+        }
+        if (trimmedEmail.length > 255) {
+            setErrors({ ...errors, email: 'Email must be less than 255 characters' });
+            return false;
+        }
+        setErrors({ ...errors, email: '' });
+        return true;
+    };
+
+    const handleSaveEmail = async () => {
+        if (!validateEmail()) {
             return;
         }
         try {
@@ -122,23 +167,51 @@ const Profile = () => {
             setProfile(res.data.user);
             updateUser(res.data.user);
             setEditing(null);
+            setErrors({ ...errors, email: '' });
             showToast('Email updated successfully', 'success');
         } catch (err) {
             showToast(err.response?.data?.error || 'Failed to update email', 'error');
         }
     };
 
+    const validatePassword = () => {
+        const newPasswordErrors = {
+            currentPassword: '',
+            newPassword: '',
+            confirmPassword: ''
+        };
+        let isValid = true;
+
+        if (!currentPassword) {
+            newPasswordErrors.currentPassword = 'Current password is required';
+            isValid = false;
+        }
+
+        if (!newPassword) {
+            newPasswordErrors.newPassword = 'New password is required';
+            isValid = false;
+        } else if (newPassword.length < 6) {
+            newPasswordErrors.newPassword = 'New password must be at least 6 characters long';
+            isValid = false;
+        } else if (newPassword.length > 128) {
+            newPasswordErrors.newPassword = 'New password must be less than 128 characters';
+            isValid = false;
+        }
+
+        if (!confirmPassword) {
+            newPasswordErrors.confirmPassword = 'Please confirm your new password';
+            isValid = false;
+        } else if (newPassword && newPassword !== confirmPassword) {
+            newPasswordErrors.confirmPassword = 'New passwords do not match';
+            isValid = false;
+        }
+
+        setErrors({ ...errors, ...newPasswordErrors });
+        return isValid;
+    };
+
     const handleChangePassword = async () => {
-        if (!currentPassword || !newPassword || !confirmPassword) {
-            showToast('All password fields are required', 'error');
-            return;
-        }
-        if (newPassword.length < 6) {
-            showToast('New password must be at least 6 characters long', 'error');
-            return;
-        }
-        if (newPassword !== confirmPassword) {
-            showToast('New passwords do not match', 'error');
+        if (!validatePassword()) {
             return;
         }
         try {
@@ -150,6 +223,7 @@ const Profile = () => {
             setShowCurrentPassword(false);
             setShowNewPassword(false);
             setShowConfirmPassword(false);
+            setErrors({ ...errors, currentPassword: '', newPassword: '', confirmPassword: '' });
             showToast('Password changed successfully', 'success');
         } catch (err) {
             showToast(err.response?.data?.error || 'Failed to change password', 'error');
@@ -367,13 +441,27 @@ const Profile = () => {
                                 <div className="flex-1">
                                     <p className="text-indigo-300 text-sm">Email Address</p>
                                     {editing === 'email' ? (
-                                        <input
-                                            type="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            className="mt-1 w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            autoFocus
-                                        />
+                                        <div className="w-full">
+                                            <input
+                                                type="email"
+                                                value={email}
+                                                onChange={(e) => {
+                                                    setEmail(e.target.value);
+                                                    if (errors.email) {
+                                                        setErrors({ ...errors, email: '' });
+                                                    }
+                                                }}
+                                                className={`mt-1 w-full bg-white/10 border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 ${
+                                                    errors.email 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/20 focus:border-indigo-500 focus:ring-indigo-500'
+                                                }`}
+                                                autoFocus
+                                            />
+                                            {errors.email && (
+                                                <p className="mt-1 text-xs text-red-400">{errors.email}</p>
+                                            )}
+                                        </div>
                                     ) : (
                                         <p className="text-white font-medium">{profile?.email}</p>
                                     )}
@@ -450,8 +538,17 @@ const Profile = () => {
                                             <input
                                                 type={showCurrentPassword ? "text" : "password"}
                                                 value={currentPassword}
-                                                onChange={(e) => setCurrentPassword(e.target.value)}
-                                                className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                onChange={(e) => {
+                                                    setCurrentPassword(e.target.value);
+                                                    if (errors.currentPassword) {
+                                                        setErrors({ ...errors, currentPassword: '' });
+                                                    }
+                                                }}
+                                                className={`w-full bg-white/10 border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 ${
+                                                    errors.currentPassword 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/20 focus:ring-indigo-500'
+                                                }`}
                                                 placeholder="Enter current password"
                                             />
                                             <button
@@ -466,6 +563,9 @@ const Profile = () => {
                                                 )}
                                             </button>
                                         </div>
+                                        {errors.currentPassword && (
+                                            <p className="mt-1 text-xs text-red-400">{errors.currentPassword}</p>
+                                        )}
                                     </div>
                                     <div>
                                         <label className="block text-indigo-300 text-sm mb-1">New Password</label>
@@ -473,8 +573,21 @@ const Profile = () => {
                                             <input
                                                 type={showNewPassword ? "text" : "password"}
                                                 value={newPassword}
-                                                onChange={(e) => setNewPassword(e.target.value)}
-                                                className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                onChange={(e) => {
+                                                    setNewPassword(e.target.value);
+                                                    if (errors.newPassword) {
+                                                        setErrors({ ...errors, newPassword: '' });
+                                                    }
+                                                    // Clear confirm password error if new password changes
+                                                    if (errors.confirmPassword && e.target.value === confirmPassword) {
+                                                        setErrors({ ...errors, newPassword: '', confirmPassword: '' });
+                                                    }
+                                                }}
+                                                className={`w-full bg-white/10 border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 ${
+                                                    errors.newPassword 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/20 focus:ring-indigo-500'
+                                                }`}
                                                 placeholder="Enter new password (min 6 characters)"
                                             />
                                             <button
@@ -489,6 +602,9 @@ const Profile = () => {
                                                 )}
                                             </button>
                                         </div>
+                                        {errors.newPassword && (
+                                            <p className="mt-1 text-xs text-red-400">{errors.newPassword}</p>
+                                        )}
                                     </div>
                                     <div>
                                         <label className="block text-indigo-300 text-sm mb-1">Confirm New Password</label>
@@ -496,8 +612,27 @@ const Profile = () => {
                                             <input
                                                 type={showConfirmPassword ? "text" : "password"}
                                                 value={confirmPassword}
-                                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                                className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                onChange={(e) => {
+                                                    setConfirmPassword(e.target.value);
+                                                    if (errors.confirmPassword) {
+                                                        // Clear error if passwords match
+                                                        if (e.target.value === newPassword) {
+                                                            setErrors({ ...errors, confirmPassword: '' });
+                                                        } else {
+                                                            setErrors({ ...errors, confirmPassword: '' });
+                                                        }
+                                                    }
+                                                }}
+                                                onBlur={() => {
+                                                    if (confirmPassword && newPassword && confirmPassword !== newPassword) {
+                                                        setErrors({ ...errors, confirmPassword: 'New passwords do not match' });
+                                                    }
+                                                }}
+                                                className={`w-full bg-white/10 border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 ${
+                                                    errors.confirmPassword 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/20 focus:ring-indigo-500'
+                                                }`}
                                                 placeholder="Confirm new password"
                                             />
                                             <button
@@ -512,6 +647,9 @@ const Profile = () => {
                                                 )}
                                             </button>
                                         </div>
+                                        {errors.confirmPassword && (
+                                            <p className="mt-1 text-xs text-red-400">{errors.confirmPassword}</p>
+                                        )}
                                     </div>
                                     <div className="flex gap-2 pt-2">
                                         <button

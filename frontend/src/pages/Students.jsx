@@ -15,6 +15,9 @@ const Students = () => {
     const [formData, setFormData] = useState({
         name: '', email: '', department_id: '', class_id: ''
     });
+    const [errors, setErrors] = useState({
+        name: '', email: '', department_id: '', class_id: ''
+    });
 
     useEffect(() => {
         fetchData();
@@ -37,8 +40,60 @@ const Students = () => {
         }
     };
 
+    const validateForm = () => {
+        const newErrors = {
+            name: '',
+            email: '',
+            department_id: '',
+            class_id: ''
+        };
+
+        // Validate Name (only for new students)
+        if (!editItem) {
+            if (!formData.name.trim()) {
+                newErrors.name = 'Name is required';
+            } else if (formData.name.trim().length < 2) {
+                newErrors.name = 'Name must be at least 2 characters';
+            } else if (formData.name.trim().length > 100) {
+                newErrors.name = 'Name must be less than 100 characters';
+            } else if (!/^[a-zA-Z\s.'-]+$/.test(formData.name.trim())) {
+                newErrors.name = 'Name can only contain letters, spaces, and basic punctuation';
+            }
+        }
+
+        // Validate Email (only for new students)
+        if (!editItem) {
+            if (!formData.email.trim()) {
+                newErrors.email = 'Email is required';
+            } else {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(formData.email.trim())) {
+                    newErrors.email = 'Please enter a valid email address';
+                } else if (formData.email.trim().length > 255) {
+                    newErrors.email = 'Email must be less than 255 characters';
+                }
+            }
+        }
+
+        // Validate Department
+        if (!formData.department_id) {
+            newErrors.department_id = 'Please select a department';
+        }
+
+        // Validate Class (optional but recommended)
+        // Class validation is optional, but we can add it if needed
+
+        setErrors(newErrors);
+        return !Object.values(newErrors).some(error => error !== '');
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        
+        if (!validateForm()) {
+            return;
+        }
+
         try {
             if (editItem) {
                 await studentAPI.update(editItem.id, {
@@ -73,12 +128,14 @@ const Students = () => {
             department_id: item.department_id || '',
             class_id: item.class_id || ''
         } : { name: '', email: '', department_id: '', class_id: '' });
+        setErrors({ name: '', email: '', department_id: '', class_id: '' });
         setShowModal(true);
     };
 
     const closeModal = () => {
         setShowModal(false);
         setEditItem(null);
+        setErrors({ name: '', email: '', department_id: '', class_id: '' });
     };
 
     const filteredStudents = students.filter(s => {
@@ -233,52 +290,100 @@ const Students = () => {
                                 {!editItem && (
                                     <>
                                         <div>
-                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Name</label>
+                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Name <span className="text-red-400">*</span></label>
                                             <input
                                                 type="text"
                                                 value={formData.name}
-                                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                required
-                                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, name: e.target.value });
+                                                    if (errors.name) {
+                                                        setErrors({ ...errors, name: '' });
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                                    errors.name 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                                }`}
+                                                placeholder="Enter full name"
                                             />
+                                            {errors.name && (
+                                                <p className="mt-1 text-sm text-red-400">{errors.name}</p>
+                                            )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Email</label>
+                                            <label className="block text-sm font-medium text-indigo-200 mb-2">Email <span className="text-red-400">*</span></label>
                                             <input
                                                 type="email"
                                                 value={formData.email}
-                                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                required
-                                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, email: e.target.value });
+                                                    if (errors.email) {
+                                                        setErrors({ ...errors, email: '' });
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                                    errors.email 
+                                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                        : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                                }`}
+                                                placeholder="Enter email address"
                                             />
+                                            {errors.email && (
+                                                <p className="mt-1 text-sm text-red-400">{errors.email}</p>
+                                            )}
                                         </div>
                                     </>
                                 )}
                                 <div>
-                                    <label className="block text-sm font-medium text-indigo-200 mb-2">Department</label>
+                                    <label className="block text-sm font-medium text-indigo-200 mb-2">Department <span className="text-red-400">*</span></label>
                                     <select
                                         value={formData.department_id}
-                                        onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
-                                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, department_id: e.target.value });
+                                            if (errors.department_id) {
+                                                setErrors({ ...errors, department_id: '' });
+                                            }
+                                        }}
+                                        className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                            errors.department_id 
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                        }`}
                                     >
                                         <option value="">Select Department</option>
                                         {departments.map(d => (
                                             <option key={d.id} value={d.id}>{d.name}</option>
                                         ))}
                                     </select>
+                                    {errors.department_id && (
+                                        <p className="mt-1 text-sm text-red-400">{errors.department_id}</p>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-indigo-200 mb-2">Class</label>
                                     <select
                                         value={formData.class_id}
-                                        onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
-                                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, class_id: e.target.value });
+                                            if (errors.class_id) {
+                                                setErrors({ ...errors, class_id: '' });
+                                            }
+                                        }}
+                                        className={`w-full px-4 py-3 bg-white/5 border rounded-xl text-white focus:outline-none focus:ring-2 ${
+                                            errors.class_id 
+                                                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' 
+                                                : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50'
+                                        }`}
                                     >
                                         <option value="">Select Class</option>
                                         {classes.map(c => (
                                             <option key={c.id} value={c.id}>{c.name}</option>
                                         ))}
                                     </select>
+                                    {errors.class_id && (
+                                        <p className="mt-1 text-sm text-red-400">{errors.class_id}</p>
+                                    )}
                                 </div>
 
                                 <div className="flex gap-3 pt-4">
