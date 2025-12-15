@@ -39,6 +39,13 @@ export const authAPI = {
     login: (data) => api.post('/auth/login', data),
     logout: () => api.post('/auth/logout'),
     me: () => api.get('/auth/me'),
+    updateProfile: (data) => api.put('/auth/profile', data),
+    changePassword: (data) => api.put('/auth/change-password', data),
+    updateProfilePicture: (formData) => api.post('/auth/profile-picture', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    }),
 };
 
 // Department APIs

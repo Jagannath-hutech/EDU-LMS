@@ -11,6 +11,7 @@ exports.up = function (knex) {
             table.string('email').notNullable().unique();
             table.string('password_hash').notNullable();
             table.enum('role', ['college-admin', 'teacher', 'student']).notNullable();
+            table.string('profile_picture').nullable(); // Profile picture URL/path
             table.timestamp('created_at').defaultTo(knex.fn.now());
             table.timestamp('last_activity_timestamp').defaultTo(knex.fn.now());
         })

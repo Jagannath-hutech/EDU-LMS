@@ -37,3 +37,6 @@ coverage/
 .cache/
 *.tgz
 .yarn-integrity
+
+# Uploads
+backend/uploads/

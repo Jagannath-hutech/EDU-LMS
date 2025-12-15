@@ -21,8 +21,38 @@ const User = {
             .update({ last_activity_timestamp: db.fn.now() });
     },
 
-    // Helper to ensure inactivity logout works by checking DB timestamp if needed
-    // However, for efficiency, middleware usually relies on the one fetched.
+    updateProfile: async (id, data) => {
+        // Update user profile (name, email, profile_picture)
+        // Exclude password_hash from this method - use changePassword for that
+        const { password_hash, ...updateData } = data;
+        return db('users')
+            .where({ id })
+            .update(updateData);
+    },
+
+    changePassword: async (id, newPasswordHash) => {
+        return db('users')
+            .where({ id })
+            .update({ password_hash: newPasswordHash });
+    },
+
+    updateEmail: async (id, email) => {
+        return db('users')
+            .where({ id })
+            .update({ email });
+    },
+
+    updateName: async (id, name) => {
+        return db('users')
+            .where({ id })
+            .update({ name });
+    },
+
+    updateProfilePicture: async (id, profilePicture) => {
+        return db('users')
+            .where({ id })
+            .update({ profile_picture: profilePicture });
+    }
 };
 
 module.exports = User;
