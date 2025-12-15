@@ -2,7 +2,8 @@ const db = require('../config/db');
 
 const User = {
     create: async (data) => {
-        const [id] = await db('users').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await db('users').insert(data).returning('id');
         return id;
     },
 

@@ -18,7 +18,7 @@ describe('HLMS API End-to-End Tests', () => {
             await db.migrate.latest();
             await db.seed.run();
         } catch (err) {
-            console.error("Test Setup Error (Ensure MySQL is running):", err);
+            console.error("Test Setup Error (Ensure PostgreSQL is running):", err);
         }
     });
 

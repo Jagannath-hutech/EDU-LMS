@@ -36,7 +36,8 @@ const Student = {
     },
 
     create: async (data, trx) => {
-        const [id] = await (trx || db)('students').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await (trx || db)('students').insert(data).returning('id');
         return id;
     },
 

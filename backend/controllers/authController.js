@@ -5,14 +5,21 @@ const User = require('../models/userModel');
 const login = async (req, res) => {
     const { email, password } = req.body;
 
+    // Validate input
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+    }
+
     try {
         const user = await User.findByEmail(email);
         if (!user) {
+            console.log(`Login attempt failed: User not found - ${email}`);
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password_hash);
         if (!isMatch) {
+            console.log(`Login attempt failed: Invalid password - ${email}`);
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
@@ -23,8 +30,15 @@ const login = async (req, res) => {
             name: user.name
         };
 
-        const token = jwt.sign(payload, process.env.JWT_SECRET, {
-            expiresIn: process.env.JWT_EXPIRES_IN // 7d
+        const jwtSecret = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+        const jwtExpiresIn = process.env.JWT_EXPIRES_IN || '7d';
+
+        if (!process.env.JWT_SECRET) {
+            console.warn('⚠️  WARNING: JWT_SECRET not set in environment variables. Using default (not secure for production!)');
+        }
+
+        const token = jwt.sign(payload, jwtSecret, {
+            expiresIn: jwtExpiresIn
         });
 
         // Update activity on login

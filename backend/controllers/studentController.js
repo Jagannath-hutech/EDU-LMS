@@ -10,20 +10,20 @@ const create = async (req, res) => {
         // Default password for new students
         const passwordHash = await bcrypt.hash('student123', 10);
 
-        // 1. Create User
-        const [user_id] = await trx('users').insert({
+        // 1. Create User (PostgreSQL requires .returning('id'))
+        const [{id: user_id}] = await trx('users').insert({
             name,
             email,
             password_hash: passwordHash,
             role: 'student'
-        });
+        }).returning('id');
 
-        // 2. Create Student Profile
-        const [student_id] = await trx('students').insert({
+        // 2. Create Student Profile (PostgreSQL requires .returning('id'))
+        const [{id: student_id}] = await trx('students').insert({
             user_id,
             department_id,
             class_id
-        });
+        }).returning('id');
 
         await trx.commit();
         res.status(201).json({ id: student_id, user_id, name, email });
@@ -31,7 +31,7 @@ const create = async (req, res) => {
         await trx.rollback();
         console.error(error);
 
-        if (error.code === 'ER_DUP_ENTRY') {
+        if (error.code === '23505') {
             return res.status(400).json({ error: 'Email already exists' });
         }
         res.status(500).json({ error: 'Server error', details: error.message });

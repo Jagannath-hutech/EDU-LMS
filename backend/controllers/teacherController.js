@@ -11,20 +11,20 @@ const create = async (req, res) => {
         // Default password for new teachers
         const passwordHash = await bcrypt.hash('teacher123', 10);
 
-        // 1. Create User
-        const [user_id] = await trx('users').insert({
+        // 1. Create User (PostgreSQL requires .returning('id'))
+        const [{id: user_id}] = await trx('users').insert({
             name,
             email,
             password_hash: passwordHash,
             role: 'teacher'
-        });
+        }).returning('id');
 
-        // 2. Create Teacher Profile
-        const [teacher_id] = await trx('teachers').insert({
+        // 2. Create Teacher Profile (PostgreSQL requires .returning('id'))
+        const [{id: teacher_id}] = await trx('teachers').insert({
             user_id,
             department_id,
             qualification
-        });
+        }).returning('id');
 
         await trx.commit();
         res.status(201).json({ id: teacher_id, user_id, name, email });
@@ -32,7 +32,7 @@ const create = async (req, res) => {
         await trx.rollback();
         console.error(error); // Log for debug
 
-        if (error.code === 'ER_DUP_ENTRY') {
+        if (error.code === '23505') {
             return res.status(400).json({ error: 'Email already exists' });
         }
         res.status(500).json({ error: 'Server error', details: error.message });

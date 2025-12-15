@@ -34,7 +34,8 @@ const Class = {
     },
 
     create: async (data) => {
-        const [id] = await db('classes').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await db('classes').insert(data).returning('id');
         return id;
     },
 

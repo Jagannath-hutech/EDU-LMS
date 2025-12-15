@@ -6,8 +6,20 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "migrate": "knex migrate:latest",
+    "setup-db": "node scripts/create-db.js",
+    "migrate": "npm run setup-db && knex migrate:latest",
+    "setup": "npm run setup-db && npm run migrate && npm run seed",
+    "setup-new-db": "node setup-new-db.js",
     "seed": "knex seed:run",
+    "check-data": "node scripts/check-data.js",
+    "debug": "node scripts/debug-all.js",
+    "test-apis": "node scripts/test-apis.js",
+    "check-tables": "node scripts/check-tables.js",
+    "check-migrations": "node scripts/check-migration-status.js",
+    "reset-migrations": "node scripts/reset-migrations.js",
+    "drop-tables": "node scripts/drop-all-tables.js",
+    "drop-lms-tables": "node scripts/drop-our-tables-only.js",
+    "check-users": "node scripts/check-users-table.js",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
@@ -19,7 +31,7 @@
     "node",
     "express",
     "knex",
-    "mysql"
+    "postgresql"
   ],
   "author": "Hutech",
   "license": "ISC",
@@ -32,7 +44,7 @@
     "jsonwebtoken": "^9.0.2",
     "knex": "^3.1.0",
     "morgan": "^1.10.0",
-    "mysql2": "^3.15.3"
+    "pg": "^8.11.3"
   },
   "devDependencies": {
     "eslint": "^8.56.0",

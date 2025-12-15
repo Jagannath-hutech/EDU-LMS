@@ -2,7 +2,8 @@ const db = require('../config/db');
 
 const Timetable = {
     create: async (data, trx) => {
-        const [id] = await (trx || db)('timetable').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await (trx || db)('timetable').insert(data).returning('id');
         return id;
     },
 

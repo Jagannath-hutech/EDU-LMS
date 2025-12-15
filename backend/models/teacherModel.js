@@ -34,7 +34,8 @@ const Teacher = {
 
     // Create handles teacher table only, user creation handled in controller via transaction
     create: async (data, trx) => {
-        const [id] = await (trx || db)('teachers').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await (trx || db)('teachers').insert(data).returning('id');
         return id;
     },
 

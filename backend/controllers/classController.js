@@ -8,7 +8,7 @@ const create = async (req, res) => {
         res.status(201).json({ id, name });
     } catch (error) {
         console.error(error);
-        if (error.code === 'ER_DUP_ENTRY') {
+        if (error.code === '23505') {
             return res.status(400).json({ error: 'Class name already exists' });
         }
         res.status(500).json({ error: 'Server error' });

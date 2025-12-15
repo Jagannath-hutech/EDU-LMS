@@ -8,7 +8,7 @@ const create = async (req, res) => {
         const id = await Course.create({ name, department_id });
         res.status(201).json({ id, name, department_id, is_active: false });
     } catch (error) {
-        if (error.code === 'ER_DUP_ENTRY') {
+        if (error.code === '23505') {
             return res.status(400).json({ error: 'Course already exists' });
         }
         res.status(500).json({ error: 'Server error' });
@@ -77,7 +77,7 @@ const assignTeacher = async (req, res) => {
 
         res.json({ message: 'Teacher assigned successfully' });
     } catch (error) {
-        if (error.code === 'ER_DUP_ENTRY') {
+        if (error.code === '23505') {
             return res.status(400).json({ error: 'Teacher already assigned to this course' });
         }
         res.status(500).json({ error: 'Server error', details: error.message });

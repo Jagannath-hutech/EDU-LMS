@@ -16,7 +16,8 @@ const Course = {
     },
 
     create: async (data) => {
-        const [id] = await db('courses').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await db('courses').insert(data).returning('id');
         return id;
     },
 
@@ -34,7 +35,8 @@ const Course = {
             .where({ teacher_id })
             .count('id as count')
             .first();
-        return result.count;
+        // PostgreSQL returns count as string, convert to number
+        return typeof result.count === 'string' ? parseInt(result.count, 10) : result.count;
     },
 
     assignTeacher: async (course_id, teacher_id) => {
@@ -50,7 +52,8 @@ const Course = {
             .where({ course_id })
             .count('id as count')
             .first();
-        return result.count;
+        // PostgreSQL returns count as string, convert to number
+        return typeof result.count === 'string' ? parseInt(result.count, 10) : result.count;
     },
 
     updateStatus: async (id, is_active) => {

@@ -2,8 +2,8 @@ const db = require('../config/db');
 
 const Department = {
     create: async (data) => {
-        // MySQL returns [id] for auto-increment
-        const [id] = await db('departments').insert(data);
+        // PostgreSQL requires .returning('id') and returns [{id: ...}]
+        const [{id}] = await db('departments').insert(data).returning('id');
         return id;
     },
 
